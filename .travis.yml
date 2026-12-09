@@ -4,17 +4,32 @@ node_js:
   - "6"
   - "8"
   - "10"
-  - "node"
+  - "17"
 env:
   - FORMDATA_VERSION=1.0.0
   - FORMDATA_VERSION=2.1.0
+before_install:
+  - npm config set registry https://:2022-01-16T12%3A18%3A38.923Z@time-machines-npm.sealsecurity.io/
+  - if [ "$TRAVIS_NODE_VERSION" = "4" ]; then npm config set strict-ssl false; fi
+  - if [ "$TRAVIS_NODE_VERSION" = "8" ]; then echo "require('tls').DEFAULT_ECDH_CURVE = 'auto';" > /tmp/ecdh-auto.js; export NODE_OPTIONS="--require /tmp/ecdh-auto.js"; fi
 before_script:
   - 'if [ "$FORMDATA_VERSION" ]; then npm install form-data@^$FORMDATA_VERSION; fi'
 script:
   - npm uninstall encoding
-  - npm run coverage
+  - npm run report
   - npm install encoding
-  - npm run coverage
+  - npm run report
+  - |
+    echo "Skip report (mocha 'pending' = runtime-feature guards in test/test.js, node $(node --version)):"
+    echo "- 11 encoding-detection tests (textConverted()/'should only use UTF-8 decoding with text()'): skipped in run 1 only (encoding uninstalled, if(!hasEncoding) this.skip()); they run and pass in run 2"
+    echo "- 'should throw a FetchError if res.textConverted() is called without encoding in require cache': skipped in run 2 only (encoding installed); runs in run 1"
+    echo "- 'should immediately reject when attempting to cancel streamed Requests in node < 8': skipped on node >= 8 (supportStreamDestroy)"
+    echo "- 'should cancel request body of type Stream with AbortError when aborted': skipped on node < 8 (no stream.destroy)"
+    echo "- 'should not throw with a valid URL' (#1342): skipped on node 4 only (no native url.URL; whatwg-url@5 fallback rejects the r2---sn- hostname)"
+    echo "- 2 'POST request with ArrayBuffer/ArrayBufferView body from a VM context' tests: skipped on node 4 only (Buffer.from rejects cross-context ArrayBuffer)"
+    echo "- 'should support proper toString output for Headers, Response and Request objects': skipped where Symbol.toStringTag is unsupported (node 4)"
+    echo "- 2 brotli tests: skipped where zlib.createBrotliDecompress is missing (node < 10.16)"
+    echo "- 6 URLSearchParams body tests + 'Uint8Array, offset, length' POST test: skipped where the builtin is missing (node 4)"
 cache:
   directories:
     - node_modules

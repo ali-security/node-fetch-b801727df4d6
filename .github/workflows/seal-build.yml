@@ -1,0 +1,32 @@
+name: seal-build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NPM_CONFIG_REGISTRY: "https://:2022-01-16T12%3A18%3A38.923Z@time-machines-npm.sealsecurity.io/"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '17.3.0'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-17-${{ hashFiles('package.json') }}
+      - name: Install dependencies (runs prepare -> rollup build)
+        run: npm install
+      - name: Build lib/
+        run: npm run build
+      - name: Pack
+        run: |
+          npm pack
+          tar -tzvf node-fetch-*.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: node-fetch-tgz
+          path: node-fetch-*.tgz
