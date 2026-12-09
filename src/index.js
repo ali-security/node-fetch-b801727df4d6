@@ -36,6 +36,24 @@ const isDomainOrSubdomain = (destination, original) => {
 	);
 };
 
+/**
+ * isSamePort reports whether the two provided URLs use the same effective port.
+ *
+ * An absent port resolves to the protocol's default port (443 for https, 80 otherwise).
+ *
+ * @see https://github.com/node-fetch/node-fetch/issues/1863
+ * @param {string} destination
+ * @param {string} original
+ */
+const isSamePort = (destination, original) => {
+	const orig = new URL(original);
+	const dest = new URL(destination);
+	const origPort = orig.port || (orig.protocol === 'https:' ? '443' : '80');
+	const destPort = dest.port || (dest.protocol === 'https:' ? '443' : '80');
+
+	return origPort === destPort;
+};
+
 
 /**
  * Fetch function
@@ -182,7 +200,7 @@ export default function fetch(url, opts) {
               size: request.size
 						};
 
-						if (!isDomainOrSubdomain(request.url, locationURL)) {
+						if (!isDomainOrSubdomain(request.url, locationURL) || !isSamePort(request.url, locationURL)) {
 							for (const name of ['authorization', 'www-authenticate', 'cookie', 'cookie2']) {
 								requestOpts.headers.delete(name);
 							}
